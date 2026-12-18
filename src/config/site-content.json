@@ -23,6 +23,10 @@
 		{
 			"id": "cat",
 			"url": "/images/art/cat.png"
+		},
+		{
+			"id": "bamboo-ink",
+			"url": "/images/art/bamboo-ink.jpg"
 		}
 	],
 	"currentArtImageId": "cat",
@@ -68,11 +72,9 @@
 	"isCachePem": false,
 	"hideEditButton": false,
 	"enableCategories": true,
-	"currentHatIndex": 3,
-	"hatFlipped": false,
-	"enableChristmas": false,
 	"beian": {
 		"text": "",
 		"link": ""
-	}
+	},
+	"themeId": "chestnut"
 }

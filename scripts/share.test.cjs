@@ -53,7 +53,7 @@ function runtime(extra = {}) {
 		'@/lib/utils': { cn: (...values) => values.filter(Boolean).join(' '), getFileExt: filename => path.extname(filename) },
 		'./logo-upload-dialog': function LogoUploadDialog() {},
 		'@/hooks/use-auth': { useAuthStore: () => ({ isAuth: true, setPrivateKey() {} }) },
-		'@/app/(home)/stores/config-store': { useConfigStore: () => ({ siteContent: {} }) },
+		'@/stores/config-store': { useConfigStore: () => ({ siteContent: {} }) },
 		...extra
 	}
 	const cache = new Map()
@@ -304,13 +304,17 @@ test('页面阻止重复网址，待上传图标在修改网址后仍跟随条�
 	assert.equal(submission.logoItems.get(renamed.url), logo)
 })
 
-function persistenceRuntime() {
+function persistenceRuntime(expectedPaths = ['src/app/share/list.json', 'src/app/bloggers/list.json']) {
 	const writes = []
 	let tokenCalls = 0
+	const site = { OWNER: 'site-owner', REPO: 'test-site', BRANCH: 'main' }
+	const content = { OWNER: 'test-owner', REPO: 'test-content', BRANCH: 'articles' }
+	const target = expectedPaths[0].startsWith('src/config/') ? site : content
 	const r = runtime({
-		'@/consts': { CONTENT_GITHUB_CONFIG: { OWNER: 'test-owner', REPO: 'test-content', BRANCH: 'main' } },
+		'@/consts': { GITHUB_CONFIG: site, CONTENT_GITHUB_CONFIG: content },
 		'@/lib/auth': {
-			getAuthToken: async () => {
+			getAuthToken: async config => {
+				assert.equal(config, target)
 				tokenCalls++
 				return 'test-token'
 			}
@@ -330,16 +334,28 @@ function persistenceRuntime() {
 			},
 			createTree: async (_token, _owner, _repo, items, baseTree) => {
 				assert.equal(baseTree, 'base-tree')
-				assert.ok(items.some(item => item.path === 'src/app/share/list.json'))
-				assert.ok(items.some(item => item.path === 'src/app/bloggers/list.json' && item.content.trim() === '[]'))
+				assert.ok(expectedPaths.every(path => items.some(item => item.path === path)))
+				const legacy = items.find(item => item.path === 'src/app/bloggers/list.json')
+				if (legacy) assert.equal(legacy.content.trim(), '[]')
 				return { sha: 'tree' }
 			},
 			createCommit: async () => ({ sha: 'commit' }),
-			updateRef: async () => {}
+			updateRef: async (_token, owner, repo, ref) => {
+				assert.deepEqual([owner, repo, ref], [target.OWNER, target.REPO, 'heads/' + target.BRANCH])
+			}
 		}
 	})
 	return { ...r, writes, tokenCalls: () => tokenCalls }
 }
+
+test('站点设置写入代码仓库，文章索引和分类写入内容仓库', async () => {
+	const site = persistenceRuntime(['src/config/site-content.json', 'src/config/card-styles.json'])
+	await site.load('src/app/(home)/services/push-site-content.ts').pushSiteContent({}, {})
+	const content = persistenceRuntime(['public/blogs/index.json', 'public/blogs/categories.json'])
+	await content.load('src/app/blog/services/save-blog-edits.ts').saveBlogEdits([], [], ['开发'])
+	assert.equal(site.tokenCalls(), 1)
+	assert.equal(content.tokenCalls(), 1)
+})
 
 test('保存和重新读取保留网站类型、博客状态，上传图标不会覆盖其他字段', async () => {
 	const r = persistenceRuntime()
