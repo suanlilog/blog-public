@@ -11,7 +11,6 @@ import {
 	FolderGit2,
 	Home,
 	Image as ImageIcon,
-	PenLine,
 	Search,
 	Share2,
 	Sparkles,
@@ -45,7 +44,6 @@ type CommandItem =
 	  }
 
 const NAV_COMMANDS: Extract<CommandItem, { type: 'nav' }>[] = [
-	{ id: 'nav-write', type: 'nav', label: '写新文章', subtitle: '打开写作编辑器', href: '/write', keywords: 'write new post blog 写作 新建', icon: PenLine },
 	{ id: 'nav-home', type: 'nav', label: '首页', subtitle: '返回桌面卡片首页', href: '/', keywords: 'home index 首页 桌面', icon: Home },
 	{ id: 'nav-blog', type: 'nav', label: '近期文章', subtitle: '浏览全部博客归档', href: '/blog', keywords: 'blog articles posts 博客 文章 归档', icon: BookOpen },
 	{ id: 'nav-projects', type: 'nav', label: '我的项目', subtitle: '开源作品与项目展示', href: '/projects', keywords: 'projects github 项目', icon: FolderGit2 },
@@ -54,7 +52,6 @@ const NAV_COMMANDS: Extract<CommandItem, { type: 'nav' }>[] = [
 	{ id: 'nav-snippets', type: 'nav', label: '碎碎念', subtitle: '日常灵感与片段', href: '/snippets', keywords: 'snippets notes 碎碎念 片段', icon: Sparkles },
 	{ id: 'nav-pictures', type: 'nav', label: '相册', subtitle: '日常图片记录', href: '/pictures', keywords: 'pictures gallery 相册 图片', icon: ImageIcon },
 	{ id: 'nav-toolbox', type: 'nav', label: '图片工具箱', subtitle: '本地图片处理工具', href: '/image-toolbox', keywords: 'image toolbox 工具 图片 压缩', icon: Wrench },
-	{ id: 'nav-guide', type: 'nav', label: '部署与配置指南', subtitle: 'Vercel 部署、GitHub App 与站点配置教程', href: '/guide', keywords: 'guide docs readme setup deploy config 配置 部署 教程 指南', icon: BookOpen },
 	{ id: 'nav-about', type: 'nav', label: '关于网站', subtitle: '关于我与站点信息', href: '/about', keywords: 'about me 关于', icon: User }
 ]
 

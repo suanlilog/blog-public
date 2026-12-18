@@ -16,8 +16,8 @@ import { useBlogIndex } from '@/hooks/use-blog-index'
 
 const COLOPHON = [
 	{ label: '内容存储', value: 'GitHub 仓库' },
-	{ label: '站点形态', value: '纯静态 · 零后端' },
-	{ label: '在线写作', value: '网页端 + Private Key' },
+	{ label: '站点形态', value: 'Next.js · 静态阅读页' },
+	{ label: '在线写作', value: 'GitHub 认证' },
 	{ label: '开源协议', value: 'MIT License' }
 ]
 
@@ -30,7 +30,7 @@ export default function Page() {
 	const { items: blogs } = useBlogIndex()
 	const { content, loading } = useMarkdownRender(data.content)
 
-	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, keyInputRef, buttonText, handleSaveClick, handlePemChange } =
+	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, handleSaveClick } =
 		useEditPage({
 			onEnterEdit: () => setIsPreviewMode(false)
 		})
@@ -52,7 +52,6 @@ export default function Page() {
 
 	return (
 		<>
-			<input ref={keyInputRef} type='file' accept='.pem' className='hidden' onChange={handlePemChange} />
 
 			<div className='flex flex-col items-center px-6 pt-28 pb-16 max-sm:px-3'>
 				<div className='w-full max-w-[920px]'>
@@ -246,11 +245,9 @@ export default function Page() {
 				isEditMode={isEditMode}
 				isSaving={isSaving}
 				hideEditButton={hideEditButton}
-				buttonText={buttonText}
 				onEdit={enterEditMode}
 				onCancel={handleCancel}
 				onSave={() => handleSaveClick(persist)}
-				className='fixed top-4 right-6 z-10'
 				editButtonClassName='bg-white/60'
 				extraEditActions={
 					<EditToolbarActionButton

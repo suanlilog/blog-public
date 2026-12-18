@@ -19,7 +19,6 @@ const CARD_META: Record<string, { label: string; desc: string }> = {
 	socialButtons: { label: '社交联系', desc: 'GitHub、邮箱等外链按钮' },
 	shareCard: { label: '推荐分享', desc: '精选好物快捷入口' },
 	articleCard: { label: '最新文章', desc: '最近一篇博客预览卡片' },
-	writeButtons: { label: '写作入口', desc: '快速新建文章与配置按钮' },
 	navCard: { label: '导航菜单', desc: '站点主导航卡片' },
 	likePosition: { label: '点赞按钮', desc: '首页互动点赞挂件' },
 	beianCard: { label: '备案信息', desc: '底部 ICP 备案展示' }
@@ -100,6 +99,7 @@ export function HomeLayout({ cardStylesData, setCardStylesData, onClose }: HomeL
 			{/* Clean card list with collapsible fine-tune controls */}
 			<div className='space-y-2'>
 				{Object.entries(cardStylesData).map(([key, cardStyle]: [string, any]) => {
+					if (key === 'writeButtons') return null
 					const meta = CARD_META[key] ?? { label: key.replace(/([A-Z])/g, ' $1').trim(), desc: '' }
 					const enabled = cardStyle.enabled ?? true
 					const hasCustomOffset = cardStyle.offsetX !== null || cardStyle.offsetY !== null

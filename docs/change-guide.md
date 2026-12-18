@@ -17,7 +17,7 @@
 | 相册页 | `src/app/pictures/page.tsx` |
 | 项目页 | `src/app/projects/page.tsx` |
 | 分享页 | `src/app/share/page.tsx` |
-| 写文章页面 | `src/app/write/page.tsx` |
+| 写文章页面 | `src/app/write/new-post.tsx` |
 | 写文章编辑器 | `src/app/write/components/editor.tsx` |
 | 写文章预览 | `src/app/write/components/preview.tsx` |
 | 发布文章的逻辑 | `src/app/write/services/push-blog.ts` |
@@ -69,10 +69,10 @@ src/hooks/use-blog-index.ts
 
 如果你说的是首页上方那张图片卡片，推荐直接使用网站里的设置功能：
 
-1. 打开首页，点击“写文章”旁边的三个点；也可以按 `Ctrl/Cmd + ,`。
-2. 进入“网站设置”，找到“首页图片”。
+1. 在 `/admin` 登录，进入「站点设置」。
+2. 选择「视觉素材」，找到首页插画。
 3. 上传图片或添加图片 URL，点击某张图片将它设为“当前使用”。
-4. 点击“保存”。未认证时，按钮会要求导入 GitHub App 的 `.pem` 私钥。
+4. 点击「保存更改」。
 
 这套设置会更新 `blog-public` 中的 `src/config/site-content.json`，上传的本地图片会放到 `public/images/art/`。对应的代码链路是：
 
@@ -84,7 +84,7 @@ app/(home)/art-card.tsx
   → blog-public 仓库
 ```
 
-如果你说的是点击首页图片后进入的 `/pictures` 相册页面，则应在 `/pictures` 页面点击“编辑”并上传；这套功能更新的是 `blog-content` 中的 `src/app/pictures/list.json` 和 `public/images/pictures/`。
+如果你说的是点击首页图片后进入的 `/pictures` 相册页面，则应在 `/admin/pictures` 页面点击“编辑”并上传；这套功能更新的是 `blog-content` 中的 `src/app/pictures/list.json` 和 `public/images/pictures/`。
 
 首页设置适合更换首页展示图；相册页面适合管理完整的图片集合。两者使用不同的配置和仓库。
 
@@ -135,7 +135,7 @@ app/(home)/art-card.tsx
 或者：
 
 ```text
-发布文章 → src/app/write/page.tsx
+发布文章 → src/app/write/new-post.tsx
   → components/editor.tsx
   → hooks/use-publish.ts
   → services/push-blog.ts

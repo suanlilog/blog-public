@@ -19,7 +19,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 				id='usage'
 				step='05'
 				title='日常使用：清理、可视化配置与写作'
-				subtitle='大部分页面右上角都有编辑按钮（或按 Ctrl/⌘ + , 快捷进入），导入 .pem 私钥即可提交'
+				subtitle='本指南介绍上游原版博客，本网站的编辑与发布功能仅对站点所有者开放。'
 				icon={<PenLine className='h-5 w-5' />}
 				expanded={expandedIds.includes('usage')}
 				onToggleExpand={() => onToggleExpand('usage')}>
@@ -29,13 +29,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 							<Trash2 className='h-4 w-4' />
 						</div>
 						<h3 className='text-primary text-sm font-semibold'>1. 清理示例文章</h3>
-						<p className='text-secondary mt-1.5 text-xs leading-relaxed'>
-							建好站点后建议先清理原作者的演示文章。前往{' '}
-							<Link href='/blog' className='text-brand hover:underline'>
-								文章列表
-							</Link>
-							，点击右上角编辑即可按年全选或批量删除。
-						</p>
+						<p className='text-secondary mt-1.5 text-xs leading-relaxed'>建好站点后，站长可在文章管理中选择并批量删除示例文章。</p>
 					</div>
 
 					<div className='rounded-2xl border border-black/8 bg-white/65 p-4'>
@@ -44,7 +38,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 						</div>
 						<h3 className='text-primary text-sm font-semibold'>2. 六大可视化配置</h3>
 						<p className='text-secondary mt-1.5 text-xs leading-relaxed'>
-							首页按 <code className='rounded bg-black/5 px-1 font-mono'>Ctrl/⌘ + ,</code> 或点击配置按钮，即可在线修改基本资料、视觉素材、社交外链、5 套主题风格、首页卡片开关与拖拽排版、功能偏好。
+							站长可在线修改基本资料、视觉素材、社交外链、5 套主题风格、首页卡片开关与拖拽排版、功能偏好。
 						</p>
 					</div>
 
@@ -54,7 +48,7 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 						</div>
 						<h3 className='text-primary text-sm font-semibold'>3. Tiptap 写作与传图</h3>
 						<p className='text-secondary mt-1.5 text-xs leading-relaxed'>
-							写作页（<Link href='/write' className='text-brand hover:underline'>/write</Link>）支持所见即所得与 Markdown 粘贴，可直接在侧边栏上传图片/附件或拖入编辑区；传图前建议先用{' '}
+							写作页支持所见即所得与 Markdown 粘贴，可直接在侧边栏上传图片/附件或拖入编辑区；传图前建议先用{' '}
 							<Link href='/image-toolbox' className='text-brand hover:underline'>
 								图片工具箱
 							</Link>{' '}
@@ -64,13 +58,12 @@ export function UsageSteps({ expandedIds, onToggleExpand }: UsageStepsProps) {
 				</div>
 
 				<div className='text-secondary rounded-2xl border border-black/8 bg-white/60 px-4 py-3 text-xs leading-relaxed'>
-					<strong className='text-primary'>效率小贴士：</strong>任意页面按{' '}
+					<strong className='text-primary'>效率小贴士：</strong>阅读时按{' '}
 					<code className='rounded bg-black/5 px-1.5 py-0.5 font-mono'>Ctrl / ⌘ + K</code> 可呼出全局命令面板，快速搜索文章或跳转到碎碎念（
 					<Link href='/snippets' className='text-brand hover:underline'>/snippets</Link>）、相册（
 					<Link href='/pictures' className='text-brand hover:underline'>/pictures</Link>）、项目、分享、图片工具箱等页面。
 				</div>
 
-				<GuideImage src='/images/guide/cddb4710e08a5069.png' alt='首页配置按钮位置' caption='首页配置入口参考（也可在首页直接按 Ctrl/⌘ + , 打开最新配置面板）' />
 			</StepSection>
 
 			{/* Step 06: AI-assisted Customization */}

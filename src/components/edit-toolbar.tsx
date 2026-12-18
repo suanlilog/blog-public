@@ -7,7 +7,6 @@ type EditToolbarProps = {
 	isEditMode: boolean
 	isSaving: boolean
 	hideEditButton: boolean
-	buttonText: string
 	onEdit: () => void
 	onCancel: () => void
 	onSave: () => void
@@ -23,7 +22,6 @@ export function EditToolbar({
 	isEditMode,
 	isSaving,
 	hideEditButton,
-	buttonText,
 	onEdit,
 	onCancel,
 	onSave,
@@ -32,11 +30,12 @@ export function EditToolbar({
 	className,
 	editButtonClassName
 }: EditToolbarProps) {
+	if (hideEditButton) return null
 	return (
 		<motion.div
 			initial={{ opacity: 0, scale: 0.6 }}
 			animate={{ opacity: 1, scale: 1 }}
-			className={cn('absolute top-4 right-6 flex gap-3 max-sm:hidden', className)}>
+			className={cn('absolute top-4 right-6 flex flex-wrap gap-3', className)}>
 			{isEditMode ? (
 				<>
 					{leadingEditActions}
@@ -50,22 +49,17 @@ export function EditToolbar({
 					</motion.button>
 					{extraEditActions}
 					<motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={onSave} disabled={isSaving} className='brand-btn px-6'>
-						{isSaving ? '保存中...' : buttonText}
+						{isSaving ? '保存中...' : '保存'}
 					</motion.button>
 				</>
 			) : (
-				!hideEditButton && (
-					<motion.button
-						whileHover={{ scale: 1.05 }}
-						whileTap={{ scale: 0.95 }}
-						onClick={onEdit}
-						className={cn(
-							'bg-card rounded-xl border px-6 py-2 text-sm backdrop-blur-sm transition-colors hover:bg-white/80',
-							editButtonClassName
-						)}>
-						编辑
-					</motion.button>
-				)
+				<motion.button
+					whileHover={{ scale: 1.05 }}
+					whileTap={{ scale: 0.95 }}
+					onClick={onEdit}
+					className={cn('bg-card rounded-xl border px-6 py-2 text-sm backdrop-blur-sm transition-colors hover:bg-white/80', editButtonClassName)}>
+					编辑
+				</motion.button>
 			)}
 		</motion.div>
 	)

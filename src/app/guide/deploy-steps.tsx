@@ -140,7 +140,7 @@ export function DeploySteps({ expandedIds, completed, onToggleExpand, onToggleCo
 						<p className='text-secondary text-sm leading-relaxed'>
 							创建成功后，页面顶部会显示一个 <strong className='text-primary'>App ID</strong>，请先复制保存好。接着在页面下方生成并下载{' '}
 							<strong className='text-primary'>Private Key</strong>（后缀为 <code className='rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs'>.pem</code>
-							的文件，以后在网页端保存文章和配置时都会用到它；如果弄丢了也可以随时回来重新生成）。
+							的文件）。请保管好私钥，按所用版本的部署文档配置发布权限。
 						</p>
 					</div>
 

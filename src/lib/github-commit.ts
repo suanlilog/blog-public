@@ -1,16 +1,8 @@
-import { toast } from 'sonner'
+import 'server-only'
+import { validatePaths } from './server/paths'
 import { getAuthToken } from '@/lib/auth'
-import { CONTENT_GITHUB_CONFIG, type GitHubConfig } from '@/consts'
-import {
-	createBlob,
-	createCommit,
-	createTree,
-	getRef,
-	getCommitTree,
-	toBase64Utf8,
-	updateRef,
-	type TreeItem
-} from '@/lib/github-client'
+import { GITHUB_CONFIG, CONTENT_GITHUB_CONFIG, type GitHubConfig } from '@/consts'
+import { createBlob, createCommit, createTree, getRef, getCommitTree, toBase64Utf8, updateRef, type TreeItem } from '@/lib/github-client'
 import { fileToBase64NoPrefix, hashFileSHA256 } from '@/lib/file-utils'
 import { getFileExt, getFilenameExtension } from '@/lib/utils'
 
@@ -30,7 +22,6 @@ export type CommitContext = {
 export type CommitFilesOptions<T = void> = {
 	config?: GitHubConfig
 	message: string
-	successMessage?: string
 	prepare: (ctx: CommitContext) => Promise<{ treeItems: TreeItem[]; result?: T }>
 }
 
@@ -39,12 +30,11 @@ export type CommitFilesOptions<T = void> = {
  * getAuthToken → getRef → prepare tree → createTree → createCommit → updateRef
  */
 export async function commitFiles<T = void>(options: CommitFilesOptions<T>): Promise<T> {
-	const { config = CONTENT_GITHUB_CONFIG, message, successMessage = '发布成功！', prepare } = options
+	const { config = CONTENT_GITHUB_CONFIG, message, prepare } = options
 	const { OWNER: owner, REPO: repo, BRANCH: branch } = config
 
 	const token = await getAuthToken(config)
 
-	toast.info('正在获取分支信息...')
 	const refData = await getRef(token, owner, repo, `heads/${branch}`)
 	const latestCommitSha = refData.sha
 
@@ -55,8 +45,7 @@ export async function commitFiles<T = void>(options: CommitFilesOptions<T>): Pro
 
 	const blobFromText = async (text: string) => blobFromBase64(toBase64Utf8(text))
 
-	const blobFromJson = async (data: unknown, space: string | number = '\t') =>
-		blobFromText(JSON.stringify(data, null, space))
+	const blobFromJson = async (data: unknown, space: string | number = '\t') => blobFromText(JSON.stringify(data, null, space))
 
 	const ctx: CommitContext = {
 		token,
@@ -68,20 +57,18 @@ export async function commitFiles<T = void>(options: CommitFilesOptions<T>): Pro
 		blobFromJson
 	}
 
-	toast.info('正在准备文件...')
 	const { treeItems, result } = await prepare(ctx)
+	validatePaths(
+		treeItems.map(item => item.path),
+		config === GITHUB_CONFIG
+	)
 
-	toast.info('正在创建文件树...')
 	const baseTree = await getCommitTree(token, owner, repo, latestCommitSha)
 	const treeData = await createTree(token, owner, repo, treeItems, baseTree.sha)
 
-	toast.info('正在创建提交...')
 	const commitData = await createCommit(token, owner, repo, message, treeData.sha, [latestCommitSha])
 
-	toast.info('正在更新分支...')
 	await updateRef(token, owner, repo, `heads/${branch}`, commitData.sha)
-
-	toast.success(successMessage)
 
 	return result as T
 }

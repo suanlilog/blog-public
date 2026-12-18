@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
 	reactCompiler: true,
 	pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
 	experimental: {
-		scrollRestoration: false
+		scrollRestoration: false,
+		serverActions: { bodySizeLimit: '16mb' }
 	},
 	turbopack: {
 		rules: {
@@ -31,6 +32,17 @@ const nextConfig: NextConfig = {
 		})
 
 		return config
+	},
+
+	async headers() {
+		return ['/admin/:path*', '/api/auth/:path*', '/write/:path*'].map(source => ({
+			source,
+			headers: [
+				{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+				{ key: 'X-Frame-Options', value: 'DENY' },
+				{ key: 'Referrer-Policy', value: 'same-origin' }
+			]
+		}))
 	},
 
 	async redirects() {

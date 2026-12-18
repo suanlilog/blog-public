@@ -15,7 +15,7 @@ const sections = [
 
 export function WriteSidebar() {
 	return (
-		<div className='w-[320px] space-y-6'>
+		<div className='w-full max-w-[800px] space-y-6 lg:w-[320px] lg:shrink-0'>
 			{sections.map(({ title, Section }, index) => (
 				<motion.details
 					key={title}

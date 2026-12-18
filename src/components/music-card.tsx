@@ -15,7 +15,7 @@ import clsx from 'clsx'
 const MUSIC_FILE = '/music/starry-music.mp3'
 const MUSIC_VOLUME = 0.16
 
-export default function MusicCard() {
+export default function MusicCard({preview = false}: {preview?: boolean}) {
 	const pathname = usePathname()
 	const center = useCenterStore()
 	const { cardStyles } = useConfigStore()
@@ -27,7 +27,7 @@ export default function MusicCard() {
 	const [progress, setProgress] = useState(0)
 	const audioRef = useRef<HTMLAudioElement | null>(null)
 	const startedFromInteraction = useRef(false)
-	const isHomePage = pathname === '/'
+	const isHomePage = preview || pathname === '/'
 
 	const { x, y } = useMemo(() => {
 		if (!isHomePage) return { x: center.width - styles.width - 16, y: center.height - styles.height - 16 }

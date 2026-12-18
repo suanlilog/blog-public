@@ -1,11 +1,6 @@
 ﻿const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const vm = require('node:vm')
-const ts = require('typescript')
-
-const root = path.resolve(__dirname, '..')
+const { runtime } = require('./test-runtime.cjs')
 const base = {
 	name: '测试网站',
 	logo: '/images/avatar.png',
@@ -13,85 +8,6 @@ const base = {
 	description: '测试介绍',
 	tags: ['开发'],
 	stars: 4
-}
-
-// 执行真实 TS/TSX 模块；替换浏览器环境、React hooks 和外部 API。
-// 这些检查验证事件与数据流，不会提交 GitHub，也不代替浏览器布局检查。
-function runtime(extra = {}) {
-	let current
-	const toastErrors = []
-	const mocks = {
-		react: {
-			Suspense: 'suspense',
-			useState(initial) {
-				const host = current
-				const slot = host.cursor++
-				if (!(slot in host.states)) host.states[slot] = typeof initial === 'function' ? initial() : initial
-				return [
-					host.states[slot],
-					value => {
-						host.states[slot] = typeof value === 'function' ? value(host.states[slot]) : value
-					}
-				]
-			},
-			useRef(initial) {
-				const host = current
-				const slot = host.cursor++
-				if (!(slot in host.states)) host.states[slot] = { current: initial }
-				return host.states[slot]
-			},
-			useEffect() {}
-		},
-		'motion/react': { motion: { div: 'div', button: 'button' } },
-		'next/navigation': { useSearchParams: () => new URLSearchParams() },
-		sonner: { toast: { error: message => toastErrors.push(message), info() {}, success() {} } },
-		'lucide-react': { Plus: () => null },
-		'@/components/dialog-modal': { DialogModal: 'dialog' },
-		'@/components/editable-star-rating': () => null,
-		'@/components/star-rating': () => null,
-		'@/hooks/use-size': { useSize: () => ({ maxSM: false }) },
-		'@/lib/utils': { cn: (...values) => values.filter(Boolean).join(' '), getFileExt: filename => path.extname(filename) },
-		'./logo-upload-dialog': function LogoUploadDialog() {},
-		'@/hooks/use-auth': { useAuthStore: () => ({ isAuth: true, setPrivateKey() {} }) },
-		'@/stores/config-store': { useConfigStore: () => ({ siteContent: {} }) },
-		...extra
-	}
-	const cache = new Map()
-	function load(filename) {
-		const absolute = path.resolve(root, filename)
-		if (cache.has(absolute)) return cache.get(absolute).exports
-		const module = { exports: {} }
-		cache.set(absolute, module)
-		const source = fs.readFileSync(absolute, 'utf8')
-		if (absolute.endsWith('.json')) {
-			module.exports = JSON.parse(source)
-			return module.exports
-		}
-		const output = ts.transpileModule(source, {
-			compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true, target: ts.ScriptTarget.ES2020 }
-		}).outputText
-		function localRequire(id) {
-			if (Object.hasOwn(mocks, id)) return mocks[id]
-			if (!id.startsWith('.') && !id.startsWith('@/')) return require(id)
-			const target = id.startsWith('@/') ? path.join(root, 'src', id.slice(2)) : path.resolve(path.dirname(absolute), id)
-			const resolved = ['', '.ts', '.tsx', '.json'].map(ext => target + ext).find(file => fs.existsSync(file) && fs.statSync(file).isFile())
-			if (!resolved) throw new Error('Cannot resolve ' + id)
-			return load(resolved)
-		}
-		vm.runInThisContext('(function(require,module,exports){\n' + output + '\n})', { filename: absolute })(localRequire, module, module.exports)
-		return module.exports
-	}
-	function mount(Component, props) {
-		const host = { states: [], cursor: 0 }
-		return {
-			render() {
-				current = host
-				host.cursor = 0
-				return Component(props)
-			}
-		}
-	}
-	return { load, mount, toastErrors }
 }
 
 function nodes(tree, predicate) {
@@ -323,6 +239,7 @@ function persistenceRuntime(expectedPaths = ['src/app/share/list.json', 'src/app
 		'@/lib/github-client': {
 			toBase64Utf8: value => Buffer.from(value).toString('base64'),
 			getRef: async () => ({ sha: 'base-commit' }),
+			readTextFileFromRepo: async () => '[]',
 			getCommitTree: async (_token, _owner, _repo, commitSha) => {
 				assert.equal(commitSha, 'base-commit')
 				return { sha: 'base-tree' }
@@ -351,8 +268,11 @@ function persistenceRuntime(expectedPaths = ['src/app/share/list.json', 'src/app
 test('站点设置写入代码仓库，文章索引和分类写入内容仓库', async () => {
 	const site = persistenceRuntime(['src/config/site-content.json', 'src/config/card-styles.json'])
 	await site.load('src/app/(home)/services/push-site-content.ts').pushSiteContent({}, {})
-	const content = persistenceRuntime(['public/blogs/index.json', 'public/blogs/categories.json'])
-	await content.load('src/app/blog/services/save-blog-edits.ts').saveBlogEdits([], [], ['开发'])
+	const article = persistenceRuntime(['public/blogs/index.json', 'public/blogs/test/index.md', 'public/blogs/test/config.json'])
+	await article.load('src/app/write/services/push-blog.ts').pushBlog({form:{title:'测试', slug:'test', md:'内容', tags:[]}})
+	assert.equal(article.tokenCalls(), 1)
+	const content = persistenceRuntime(['public/blogs/categories.json'])
+	await content.load('src/app/blog/services/save-blog-edits.ts').saveCategories(['开发'])
 	assert.equal(site.tokenCalls(), 1)
 	assert.equal(content.tokenCalls(), 1)
 })
@@ -512,4 +432,20 @@ test('真实 GitHub 客户端使用 tree SHA 保留旧文件，提交新列表�
 	} finally {
 		global.fetch = realFetch
 	}
+})
+
+test('读者模式不显示分享管理按钮，列表保持只读', () => {
+	const r = runtime({
+		'@/hooks/use-admin-mode': { useAdminMode: () => false },
+		'./list.json': [{ ...base }],
+		'./grid-view': function GridView() {},
+		'./components/create-dialog': function CreateDialog() {},
+		'./services/push-shares': {}
+	})
+	const Page = r.load('src/app/share/page.tsx').default
+	const tree = r.mount(Page().props.children.type, {}).render()
+	assert.equal(button(tree, '编辑'), undefined)
+	assert.equal(button(tree, '保存'), undefined)
+	assert.equal(grid(tree).props.isEditMode, false)
+	assert.equal(editor(tree), undefined)
 })

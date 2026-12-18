@@ -26,7 +26,7 @@ export default function Page() {
 	const [imageItems, setImageItems] = useState<Map<string, ImageItem>>(new Map())
 	const router = useRouter()
 
-	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, keyInputRef, buttonText, handleSaveClick, handlePemChange } =
+	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, handleSaveClick } =
 		useEditPage()
 
 	const handleUploadSubmit = ({ images, description }: { images: ImageItem[]; description: string }) => {
@@ -149,7 +149,6 @@ export default function Page() {
 
 	return (
 		<>
-			<input ref={keyInputRef} type='file' accept='.pem' className='hidden' onChange={handlePemChange} />
 
 			<MasonryGallery
 				pictures={pictures}
@@ -160,7 +159,7 @@ export default function Page() {
 
 			{pictures.length === 0 && (
 				<div className='text-secondary flex min-h-screen items-center justify-center text-center text-sm'>
-					还没有上传图片，点击右上角「编辑」后即可开始上传。
+					暂无照片
 				</div>
 			)}
 
@@ -168,7 +167,6 @@ export default function Page() {
 				isEditMode={isEditMode}
 				isSaving={isSaving}
 				hideEditButton={hideEditButton}
-				buttonText={buttonText}
 				onEdit={enterEditMode}
 				onCancel={handleCancel}
 				onSave={() => handleSaveClick(persist)}

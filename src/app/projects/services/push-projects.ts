@@ -1,8 +1,9 @@
+'use server'
+
 import { commitFiles, addHashedImage, fileTreeItem } from '@/lib/github-commit'
 import type { TreeItem } from '@/lib/github-client'
 import type { Project } from '../components/project-card'
 import type { MediaItem } from '@/components/media-upload-dialog'
-import { toast } from 'sonner'
 
 export type PushProjectsParams = {
 	projects: Project[]
@@ -20,7 +21,6 @@ export async function pushProjects(params: PushProjectsParams): Promise<void> {
 			let updatedProjects = [...projects]
 
 			if (imageItems && imageItems.size > 0) {
-				toast.info('正在上传图片...')
 				for (const [url, imageItem] of imageItems.entries()) {
 					if (imageItem.type !== 'file') continue
 

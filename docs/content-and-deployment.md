@@ -47,40 +47,49 @@ NEXT_PUBLIC_CONTENT_GITHUB_OWNER=suanlilog
 NEXT_PUBLIC_CONTENT_GITHUB_REPO=blog-content
 NEXT_PUBLIC_CONTENT_GITHUB_BRANCH=main
 SITE_URL=https://www.suanlilog.com
-NEXT_PUBLIC_GITHUB_APP_ID=<GitHub App ID>
-NEXT_PUBLIC_GITHUB_ENCRYPT_KEY=<自定义随机字符串>
 ```
 
-内容管理功能需要 GitHub App 同时安装到 `blog-public` 和 `blog-content`，并授予两个仓库的 Contents 读写权限。
+## 启用独立管理后台
 
-## GitHub API 认证
+读者页面保留浏览、搜索、音乐和点赞。管理员直接访问 `/admin`，用 GitHub 登录。前台没有后台链接，旧地址 `/write` 和 `/write/<slug>` 会转入受保护的写作页。后台需要支持 Next.js 服务端运行时的部署环境。
 
-这个项目使用 GitHub App，不需要手动创建长期 Personal Access Token。配置步骤是：
+### 1. 设置 GitHub 登录
 
-1. 在 GitHub 的 Settings → Developer settings → GitHub Apps 中创建或选择一个 App。
-2. 记下 App ID，并在 App 的 Private keys 中生成一个 `.pem` 私钥。
-3. 将 App 安装到 `blog-public` 和 `blog-content`，授予 Contents 的读写权限。
-4. 在环境变量中设置 `NEXT_PUBLIC_GITHUB_APP_ID`，并按仓库设置 Owner、Repo 和 Branch。
-5. 在网站保存内容时导入 `.pem` 私钥。
+1. 在 [GitHub 开发者设置](https://github.com/settings/developers) 中注册一个 OAuth App，用来核对登录身份。Homepage URL 填实际站点地址，例如 `https://www.suanlilog.com`。
+2. 将 Authorization callback URL 设为 `https://www.suanlilog.com/api/auth/callback`。如果域名不同，请同步修改站点来源和回调地址。本地调试可单独注册一个应用，使用 `http://localhost:2025/api/auth/callback`。
+3. 记录 Client ID 并创建 Client Secret。登录只查询当前用户的 GitHub 身份，不请求仓库写权限。
+4. 打开 `https://api.github.com/users/你的个人用户名`，将返回的数字 `id` 填入 `ADMIN_GITHUB_ID`。这里需要实际登录的个人账号 ID，组织 ID、App ID 和用户名都无法用于此项。
 
-网站会在浏览器中用 App ID 和私钥签发短期 JWT，再向 GitHub 换取安装令牌，最后调用 GitHub API 提交文件。代码入口是 `src/lib/auth.ts` 和 `src/lib/github-client.ts`。
+### 2. 配置发布权限
 
-### 生成 `.pem` 私钥的具体操作
+继续使用已有 [GitHub App](https://github.com/settings/apps)，在 Install App 下确认 `blog-public` 和 `blog-content` 均已授权，仓库权限 Contents 为 Read and write。使用它的 App ID 和完整 PEM 私钥。需要重新生成时，进入该 App 的 Private keys 区域。新凭据验证后可撤销旧私钥，尤其是曾经在浏览器中缓存过的密钥。
 
-如果 GitHub App 已经存在：
+### 3. 设置服务端环境变量
 
-1. 打开 GitHub 的头像菜单 → Settings → Developer settings → GitHub Apps。
-2. 在 “Owned by you” 中点击这个项目使用的 App。
-3. 打开左侧的 **Credentials**。
-4. 找到 **Key pairs** 区域（不要进 `Client secrets`）；点击该区域里的生成按钮来创建 App 私钥。
-5. 浏览器会自动下载一个类似 `my-blog-app.2026-10-28.private-key.pem` 的文件。
-6. 在网站出现“导入密钥”时选择这个文件。
+在部署平台的生产环境中填写下表。仅本地开发时可以保存在未提交的 `.env.local`。这些值都不加 `NEXT_PUBLIC_` 前缀。不要把生产凭据提供给不受信任的预览构建。
 
-如果列表里没有 App，需要先点击 “New GitHub App” 创建一个。创建后在 Repository permissions 中将 Contents 设置为 Read and write，再生成私钥，并通过 “Install App” 将它安装到 `blog-public` 和 `blog-content`。
+| 变量 | 取值 |
+| --- | --- |
+| `ADMIN_ORIGIN` | 站点来源，例如 `https://www.suanlilog.com`，本地用 `http://localhost:2025` |
+| `ADMIN_GITHUB_ID` | 唯一允许管理的 GitHub 个人账号数字 ID |
+| `ADMIN_SESSION_SECRET` | 随机签名密钥，可用 `openssl rand -hex 32` 生成，至少 32 个字符 |
+| `GITHUB_CLIENT_ID` | 第 1 步的 OAuth Client ID |
+| `GITHUB_CLIENT_SECRET` | 第 1 步的 OAuth Client Secret |
+| `GITHUB_APP_ID` | 第 2 步的 GitHub App ID |
+| `GITHUB_APP_PRIVATE_KEY` | 第 2 步 PEM 文件完整内容，含首尾标记。支持真实换行或字面量 `\n` |
 
-GitHub 不会再次显示已经生成过的私钥内容。如果文件丢失，就重新生成一个新的私钥；旧私钥可以在同一页面删除。`.pem` 是 GitHub App 私钥，不是 SSH 公钥，也不是 Personal Access Token，不要提交到仓库或发送给别人。
+配置后重新部署。缺少登录配置时，后台保持关闭，读者仍可访问博客。缺少发布凭据时，管理员可登录，但无法向仓库保存。请逐步替换旧配置，原有的 `NEXT_PUBLIC_GITHUB_ENCRYPT_KEY` 已不再使用。
 
-当前方案适合个人博客管理员使用。私钥不要提交到任何仓库；如果以后要让普通访客编辑内容，应改成服务端保存私钥并通过 OAuth 或自有登录系统授权，不能让访客直接接触仓库写权限。
+### 4. 使用和验证
+
+- 用未登录的浏览器打开 `/admin/posts` 和 `/write`，确认只能看到登录页。换用非管理员账号应显示无权限。
+- 登录后，控制台显示当前构建的统计数据。文章列表支持搜索、编辑和批量删除。分类管理维护写作时的备选分类，移除选项会保留已有文章的分类。
+- 首页装修中点击「进入主页拖拽」，排版后点「完成排版，返回设置」，再点「保存更改」。实时预览不会提交。
+- 文章、附件、相册、项目、分享、句子和关于页面写入 `blog-content`。站点配置、头像、主题和布局写入 `blog-public`。内容在下一次构建部署完成后展示。等待部署完成再从其他标签页编辑同一列表，以免用旧数据覆盖刚保存的内容。
+- Next.js Server Actions 的请求体上限设为 16 MB，实际可用大小还受部署平台限制。较大的图片建议先压缩或分批上传。
+- 「隐藏文章」只控制列表展示。公开内容仓库和构建后的静态文件仍可通过地址直接读取。请勿将敏感信息作为隐藏文章发布。
+- 会话保存在 HttpOnly Cookie 中，有效期 8 小时。退出登录会清除当前浏览器的 Cookie。若需要使所有旧会话失效，请轮换 `ADMIN_SESSION_SECRET` 并重新部署。
+- 在项目根目录执行 `pnpm test` 可验证登录、权限、仓库路径和分享操作。测试使用模拟的 GitHub 响应，不会写入线上仓库。
 
 如果希望 `blog-content` 推送后自动部署，可以在 Vercel 创建 Deploy Hook，再将 Hook 地址添加到 `blog-content` 的 GitHub Webhook，事件选择 `Just the push event`。
 

@@ -19,7 +19,7 @@ export default function Page() {
 	const [draftSnippets, setDraftSnippets] = useState<string[]>([])
 	const [newSnippet, setNewSnippet] = useState('')
 
-	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, keyInputRef, buttonText, handleSaveClick, handlePemChange } =
+	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, handleSaveClick } =
 		useEditPage()
 
 	const persist = async () => {
@@ -71,7 +71,6 @@ export default function Page() {
 
 	return (
 		<>
-			<input ref={keyInputRef} type='file' accept='.pem' className='hidden' onChange={handlePemChange} />
 
 			<div className='flex min-h-[70vh] flex-col items-center justify-center px-6 py-24'>
 				<div className='w-full max-w-3xl text-center'>
@@ -83,7 +82,6 @@ export default function Page() {
 				isEditMode={isEditMode}
 				isSaving={isSaving}
 				hideEditButton={hideEditButton}
-				buttonText={buttonText}
 				onEdit={enterEditMode}
 				onCancel={handleCancel}
 				onSave={() => handleSaveClick(persist)}

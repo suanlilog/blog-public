@@ -1,8 +1,9 @@
+'use server'
+
 import { commitFiles, addHashedImage, fileTreeItem } from '@/lib/github-commit'
 import type { TreeItem } from '@/lib/github-client'
 import type { Blogger } from '../grid-view'
 import type { MediaItem } from '@/components/media-upload-dialog'
-import { toast } from 'sonner'
 
 export type PushBloggersParams = {
 	bloggers: Blogger[]
@@ -27,7 +28,6 @@ export async function pushBloggers(params: PushBloggersParams): Promise<Blogger[
 			let updatedBloggers = [...bloggers]
 
 			if (avatarItems && avatarItems.size > 0) {
-				toast.info('正在上传头像...')
 				for (const [url, avatarItem] of avatarItems.entries()) {
 					if (avatarItem.type !== 'file') continue
 

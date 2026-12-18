@@ -16,7 +16,7 @@ export default function Page() {
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 	const [imageItems, setImageItems] = useState<Map<string, ImageItem>>(new Map())
 
-	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, keyInputRef, buttonText, handleSaveClick, handlePemChange } =
+	const { isEditMode, setIsEditMode, enterEditMode, isSaving, hideEditButton, handleSaveClick } =
 		useEditPage()
 
 	const handleUpdate = (updatedProject: Project, oldProject: Project, imageItem?: ImageItem) => {
@@ -63,7 +63,6 @@ export default function Page() {
 
 	return (
 		<>
-			<input ref={keyInputRef} type='file' accept='.pem' className='hidden' onChange={handlePemChange} />
 
 			<div className='flex flex-col items-center justify-center px-6 pt-32 pb-12'>
 				<div className='grid w-full max-w-[1200px] grid-cols-2 gap-6 max-md:grid-cols-1'>
@@ -77,7 +76,6 @@ export default function Page() {
 				isEditMode={isEditMode}
 				isSaving={isSaving}
 				hideEditButton={hideEditButton}
-				buttonText={buttonText}
 				onEdit={enterEditMode}
 				onCancel={handleCancel}
 				onSave={() => handleSaveClick(persist)}

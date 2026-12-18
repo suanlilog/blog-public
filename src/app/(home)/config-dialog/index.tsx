@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { toast } from 'sonner'
 import { DialogModal } from '@/components/dialog-modal'
-import { useAuthStore } from '@/hooks/use-auth'
 import { getActiveThemeId, useConfigStore } from '@/stores/config-store'
 import { applyThemeToDocument, getThemePreset } from '@/config/themes'
 import { pushSiteContent } from '../services/push-site-content'
@@ -29,19 +28,18 @@ import { cn } from '@/lib/utils'
 
 interface ConfigDialogProps {
 	open: boolean
+	initialSection?: SectionId
 	onClose: () => void
 }
 
-export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
-	const { isAuth, setPrivateKey } = useAuthStore()
+export default function ConfigDialog({ open, onClose, initialSection = 'profile' }: ConfigDialogProps) {
 	const { siteContent, setSiteContent, cardStyles, setCardStyles, regenerateBubbles } = useConfigStore()
 	const [formData, setFormData] = useState<SiteContent>(siteContent)
 	const [cardStylesData, setCardStylesData] = useState<CardStyles>(cardStyles)
 	const [originalData, setOriginalData] = useState<SiteContent>(siteContent)
 	const [originalCardStyles, setOriginalCardStyles] = useState<CardStyles>(cardStyles)
 	const [isSaving, setIsSaving] = useState(false)
-	const [activeSection, setActiveSection] = useState<SectionId>('profile')
-	const keyInputRef = useRef<HTMLInputElement>(null)
+	const [activeSection, setActiveSection] = useState<SectionId>(initialSection)
 	const [faviconItem, setFaviconItem] = useState<FileItem | null>(null)
 	const [avatarItem, setAvatarItem] = useState<FileItem | null>(null)
 	const [artImageUploads, setArtImageUploads] = useState<ArtImageUploads>({})
@@ -56,43 +54,15 @@ export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
 		setSocialButtonImageUploads({})
 	}
 
+	// Keep staged files and the pre-preview snapshot when temporarily closing for layout changes.
+	const uploads = useRef([faviconItem, avatarItem, artImageUploads, backgroundImageUploads, socialButtonImageUploads] as const)
 	useEffect(() => {
-		if (open) {
-			const current = { ...siteContent }
-			const currentCardStyles = { ...cardStyles }
-			setFormData(current)
-			setCardStylesData(currentCardStyles)
-			setOriginalData(current)
-			setOriginalCardStyles(currentCardStyles)
-			resetUploadState()
-			setActiveSection('profile')
-		}
-	}, [open, siteContent, cardStyles])
-
-	useEffect(() => {
-		return () => {
-			revokeUploadUrls(faviconItem, avatarItem, artImageUploads, backgroundImageUploads, socialButtonImageUploads)
-		}
+		uploads.current = [faviconItem, avatarItem, artImageUploads, backgroundImageUploads, socialButtonImageUploads]
 	}, [faviconItem, avatarItem, artImageUploads, backgroundImageUploads, socialButtonImageUploads])
-
-	const handleChoosePrivateKey = async (file: File) => {
-		try {
-			const text = await file.text()
-			setPrivateKey(text)
-			await handleSave()
-		} catch (error) {
-			console.error('Failed to read private key:', error)
-			toast.error('读取密钥文件失败')
-		}
-	}
-
-	const handleSaveClick = () => {
-		if (!isAuth) {
-			keyInputRef.current?.click()
-		} else {
-			handleSave()
-		}
-	}
+	useEffect(() => () => revokeUploadUrls(...uploads.current), [])
+	useEffect(() => {
+		if (open) setCardStylesData(cardStyles)
+	}, [open, cardStyles])
 
 	const handleSave = async () => {
 		setIsSaving(true)
@@ -122,6 +92,11 @@ export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
 				removedBackgroundImages,
 				socialButtonImageUploads
 			)
+			revokeUploadUrls(...uploads.current)
+			toast.success('站点设置已提交，部署后生效')
+			setOriginalData(nextFormData)
+			setOriginalCardStyles(cardStylesData)
+			setFormData(nextFormData)
 			setSiteContent(nextFormData)
 			setCardStyles(cardStylesData)
 			applyThemeToDocument(getActiveThemeId(nextFormData))
@@ -141,6 +116,7 @@ export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
 
 	const handleCancel = () => {
 		revokeUploadUrls(faviconItem, avatarItem, artImageUploads, backgroundImageUploads, socialButtonImageUploads)
+		setFormData(originalData)
 		setSiteContent(originalData)
 		setCardStyles(originalCardStyles)
 		regenerateBubbles()
@@ -174,25 +150,13 @@ export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
 
 	const currentMeta = NAV_SECTIONS.find(s => s.id === activeSection) || NAV_SECTIONS[0]
 	const isDarkSettings = Boolean(getThemePreset(getActiveThemeId(formData)).isDark)
-	const buttonText = isAuth ? '保存更改' : '导入密钥并保存'
+	const buttonText = '保存更改'
 
 	return (
 		<>
-			<input
-				ref={keyInputRef}
-				type='file'
-				accept='.pem'
-				className='hidden'
-				onChange={async e => {
-					const f = e.target.files?.[0]
-					if (f) await handleChoosePrivateKey(f)
-					if (e.currentTarget) e.currentTarget.value = ''
-				}}
-			/>
-
 			<DialogModal
 				open={open}
-				onClose={handleCancel}
+				onClose={() => { if (!isSaving) handleCancel() }}
 				style={isDarkSettings ? DARK_SETTINGS_VARS : LIGHT_SETTINGS_VARS}
 				className={cn(
 					'static! flex h-[82vh] max-h-[760px] w-[840px] max-w-[94vw] flex-col overflow-hidden rounded-[24px] border font-sans antialiased shadow-2xl md:flex-row',
@@ -326,7 +290,7 @@ export default function ConfigDialog({ open, onClose }: ConfigDialogProps) {
 							</button>
 							<button
 								type='button'
-								onClick={handleSaveClick}
+								onClick={handleSave}
 								disabled={isSaving}
 								className='brand-btn px-5 py-1.5 text-xs font-medium disabled:opacity-50'>
 								{isSaving ? '保存中...' : buttonText}

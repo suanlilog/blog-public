@@ -1,8 +1,9 @@
+'use server'
+
 import { GITHUB_CONFIG } from '@/consts'
 import { commitFiles, fileTreeItem } from '@/lib/github-commit'
 import type { TreeItem } from '@/lib/github-client'
 import { fileToBase64NoPrefix } from '@/lib/file-utils'
-import { toast } from 'sonner'
 import type { SiteContent, CardStyles } from '@/stores/config-store'
 import type { FileItem, ArtImageUploads, SocialButtonImageUploads, BackgroundImageUploads } from '../config-dialog/site-settings'
 
@@ -28,18 +29,15 @@ export async function pushSiteContent(
 	await commitFiles({
 		config: GITHUB_CONFIG,
 		message: '更新站点配置',
-		successMessage: '保存成功！',
 		prepare: async ctx => {
 			const treeItems: TreeItem[] = []
 
 			if (faviconItem?.type === 'file') {
-				toast.info('正在上传 Favicon...')
 				const sha = await ctx.blobFromBase64(await fileToBase64NoPrefix(faviconItem.file))
 				treeItems.push(fileTreeItem('public/favicon.png', sha))
 			}
 
 			if (avatarItem?.type === 'file') {
-				toast.info('正在上传 Avatar...')
 				const sha = await ctx.blobFromBase64(await fileToBase64NoPrefix(avatarItem.file))
 				treeItems.push(fileTreeItem('public/images/avatar.png', sha))
 			}
@@ -48,12 +46,10 @@ export async function pushSiteContent(
 				for (const [id, item] of Object.entries(artImageUploads)) {
 					if (item.type !== 'file') continue
 					const artConfig = siteContent.artImages?.find(art => art.id === id)
-					if (!artConfig) continue
+					if (!artConfig?.url.startsWith('/images/art/')) continue
 
 					const path = toPublicRepoPath(artConfig.url)
-					if (!path) continue
 
-					toast.info(`正在上传 Art 图片 ${id}...`)
 					const sha = await ctx.blobFromBase64(await fileToBase64NoPrefix(item.file))
 					treeItems.push(fileTreeItem(path, sha))
 				}
@@ -61,6 +57,7 @@ export async function pushSiteContent(
 
 			if (removedArtImages?.length) {
 				for (const art of removedArtImages) {
+					if (!art.url.startsWith('/images/art/')) continue
 					treeItems.push(fileTreeItem(toPublicRepoPath(art.url), null))
 				}
 			}
@@ -72,7 +69,6 @@ export async function pushSiteContent(
 					if (!bgConfig?.url.startsWith('/images/background/')) continue
 
 					const path = toPublicRepoPath(bgConfig.url)
-					toast.info(`正在上传背景图片 ${id}...`)
 					const sha = await ctx.blobFromBase64(await fileToBase64NoPrefix(item.file))
 					treeItems.push(fileTreeItem(path, sha))
 				}
@@ -92,7 +88,6 @@ export async function pushSiteContent(
 					if (!button?.value.startsWith('/images/social-buttons/')) continue
 
 					const path = toPublicRepoPath(button.value)
-					toast.info(`正在上传社交按钮图片 ${buttonId}...`)
 					const sha = await ctx.blobFromBase64(await fileToBase64NoPrefix(item.file))
 					treeItems.push(fileTreeItem(path, sha))
 				}

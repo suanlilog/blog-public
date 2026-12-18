@@ -1,4 +1,5 @@
 'use client'
+import { usePathname } from 'next/navigation'
 import { PropsWithChildren, useEffect } from 'react'
 import { useCenterInit } from '@/hooks/use-center'
 import { ThemeBackground } from './backgrounds/theme-background'
@@ -15,6 +16,19 @@ import { CommandPalette } from '@/components/command-palette'
 export default function Layout({ children }: PropsWithChildren) {
 	useCenterInit()
 	useSizeInit()
+	const pathname = usePathname()
+	const admin = pathname === '/admin' || pathname.startsWith('/admin/')
+	if (admin)
+		return (
+			<>
+				<Toaster position='bottom-right' richColors />
+				{children}
+			</>
+		)
+	return <ReaderLayout>{children}</ReaderLayout>
+}
+
+export function ReaderLayout({ children, preview = false }: PropsWithChildren<{ preview?: boolean }>) {
 	const { cardStyles, siteContent, regenerateKey } = useConfigStore()
 	const { maxSM, init } = useSize()
 	const activeThemeId = getActiveThemeId(siteContent)
@@ -30,22 +44,24 @@ export default function Layout({ children }: PropsWithChildren) {
 
 	return (
 		<>
-			<Toaster
-				position='bottom-right'
-				richColors
-				icons={{
-					success: <CircleCheckIcon className='size-4' />,
-					info: <InfoIcon className='size-4' />,
-					warning: <TriangleAlertIcon className='size-4' />,
-					error: <OctagonXIcon className='size-4' />,
-					loading: <Loader2Icon className='size-4 animate-spin' />
-				}}
-				style={
-					{
-						'--border-radius': '12px'
-					} as React.CSSProperties
-				}
-			/>
+			{!preview && (
+				<Toaster
+					position='bottom-right'
+					richColors
+					icons={{
+						success: <CircleCheckIcon className='size-4' />,
+						info: <InfoIcon className='size-4' />,
+						warning: <TriangleAlertIcon className='size-4' />,
+						error: <OctagonXIcon className='size-4' />,
+						loading: <Loader2Icon className='size-4 animate-spin' />
+					}}
+					style={
+						{
+							'--border-radius': '12px'
+						} as React.CSSProperties
+					}
+				/>
+			)}
 			{currentBackgroundImage && (
 				<div
 					className='fixed inset-0 z-0 overflow-hidden'
@@ -57,18 +73,16 @@ export default function Layout({ children }: PropsWithChildren) {
 					}}
 				/>
 			)}
-			{!currentBackgroundImage && (
-				<ThemeBackground themeId={activeThemeId} bubbleColors={siteContent.backgroundColors} regenerateKey={regenerateKey} />
-			)}
+			{!currentBackgroundImage && <ThemeBackground themeId={activeThemeId} bubbleColors={siteContent.backgroundColors} regenerateKey={regenerateKey} />}
 
 			<main className='relative z-10 h-full'>
 				{children}
-				<NavCard />
+				<NavCard preview={preview} />
 
-				{!maxSM && cardStyles.musicCard?.enabled !== false && <MusicCard />}
+				{!maxSM && cardStyles.musicCard?.enabled !== false && <MusicCard preview={preview} />}
 			</main>
 
-			<CommandPalette />
+			{!preview && <CommandPalette />}
 
 			{maxSM && init && <ScrollTopButton className='bg-brand/20 fixed right-6 bottom-8 z-50 shadow-md' />}
 		</>

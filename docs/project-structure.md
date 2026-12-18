@@ -66,7 +66,9 @@ src/app/projects/page.tsx    → /projects
 - `share`：分享内容
 - `snippets`：句子或代码片段
 - `svgs`：SVG 展示
-- `write`：写文章、编辑文章和发布文章
+- `admin` 管理后台及受保护的页面路由
+- `api/auth` GitHub 登录、回调和退出
+- `write` 写作组件、发布逻辑及旧链接重定向
 - `wuthering-waves`：独立页面
 
 页面目录中还会出现一些按功能划分的子目录。这些名称主要是项目组织习惯，不是 Next.js 的强制要求：
@@ -106,7 +108,7 @@ src/app/projects/page.tsx    → /projects
 | `load-blog.ts` | 加载一篇文章 |
 | `markdown-renderer.ts` | 将 Markdown 转为网页内容 |
 | `file-utils.ts` | 文件读取、Base64 和文件哈希 |
-| `aes256-util.ts` | 加解密 |
+| `server/session.ts` | 服务端验证管理员会话和写入来源 |
 | `color.ts` | 颜色处理 |
 | `utils.ts` | 通用辅助函数 |
 | `log.ts` | 日志 |
@@ -127,7 +129,7 @@ app/blog/[id]/page.tsx
 
 | 文件 | 作用 |
 | --- | --- |
-| `use-auth.ts` | 读取认证状态 |
+| `use-admin-mode.ts` | 控制共享组件是否展示管理操作 |
 | `use-blog-index.ts` | 读取文章列表 |
 | `use-categories.ts` | 读取文章分类 |
 | `use-read-articles.ts` | 处理已读文章 |
@@ -202,7 +204,7 @@ app/blog/[id]/page.tsx
 ### 发布文章
 
 ```text
-app/write/page.tsx
+app/write/new-post.tsx
   → app/write/components/editor.tsx
   → app/write/hooks/use-publish.ts
   → app/write/services/push-blog.ts

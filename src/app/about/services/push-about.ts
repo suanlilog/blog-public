@@ -1,3 +1,5 @@
+'use server'
+
 import { commitFiles, fileTreeItem } from '@/lib/github-commit'
 
 export type AboutData = {

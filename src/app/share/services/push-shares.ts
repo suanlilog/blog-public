@@ -1,8 +1,9 @@
+'use server'
+
 import { commitFiles, addHashedImage, fileTreeItem, type CommitContext } from '@/lib/github-commit'
 import type { TreeItem } from '@/lib/github-client'
 import { normalizeShare, validateShare, type Share } from '../types'
 import type { MediaItem } from '@/components/media-upload-dialog'
-import { toast } from 'sonner'
 
 export type PushSharesParams = {
 	shares: Share[]
@@ -22,7 +23,6 @@ async function uploadLogos(
 		return { updatedShares, treeItems }
 	}
 
-	toast.info('正在上传图标...')
 	for (const [url, logoItem] of logoItems.entries()) {
 		if (logoItem.type !== 'file') continue
 

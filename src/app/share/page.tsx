@@ -1,14 +1,13 @@
 'use client'
 
-import { Suspense, useState, useRef, useEffect } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { motion } from 'motion/react'
 import { toast } from 'sonner'
 import GridView from './grid-view'
 import CreateDialog from './components/create-dialog'
 import { pushShares } from './services/push-shares'
-import { useAuthStore } from '@/hooks/use-auth'
-import { useConfigStore } from '@/stores/config-store'
+import { useAdminMode } from '@/hooks/use-admin-mode'
 import initialList from './list.json'
 import legacyBloggers from '@/app/bloggers/list.json'
 import { mergeLegacyBloggers, type Share, type LegacyBlogger, type WebsiteType, type BloggerStatus } from './types'
@@ -33,17 +32,12 @@ function SharePage() {
 	const [selectedType, setSelectedType] = useState<WebsiteType>(requestedType)
 	const [selectedStatus, setSelectedStatus] = useState<BloggerStatus>(requestedStatus)
 	const [filterVersion, setFilterVersion] = useState(0)
+	const admin = useAdminMode()
 	const [isEditMode, setIsEditMode] = useState(false)
 	const [isSaving, setIsSaving] = useState(false)
 	const [editingShare, setEditingShare] = useState<Share | null>(null)
 	const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 	const [logoItems, setLogoItems] = useState<Map<string, LogoItem>>(new Map())
-	const keyInputRef = useRef<HTMLInputElement>(null)
-
-	const { isAuth, setPrivateKey } = useAuthStore()
-	const { siteContent } = useConfigStore()
-	const hideEditButton = siteContent.hideEditButton ?? false
-
 	useEffect(() => {
 		setSelectedType(requestedType)
 		setSelectedStatus(requestedStatus)
@@ -92,26 +86,6 @@ function SharePage() {
 		}
 	}
 
-	const handleChoosePrivateKey = async (file: File) => {
-		try {
-			const text = await file.text()
-			setPrivateKey(text)
-			// 选择文件后自动保存
-			await handleSave()
-		} catch (error) {
-			console.error('Failed to read private key:', error)
-			toast.error('读取密钥文件失败')
-		}
-	}
-
-	const handleSaveClick = () => {
-		if (!isAuth) {
-			keyInputRef.current?.click()
-		} else {
-			handleSave()
-		}
-	}
-
 	const handleSave = async () => {
 		setIsSaving(true)
 
@@ -142,9 +116,10 @@ function SharePage() {
 		setEditingShare(null)
 	}
 
-	const buttonText = isAuth ? '保存' : '导入密钥'
+	const buttonText = '保存'
 
 	useEffect(() => {
+		if (!admin) return
 		const handleKeyDown = (e: KeyboardEvent) => {
 			if (!isEditMode && (e.ctrlKey || e.metaKey) && e.key === ',') {
 				e.preventDefault()
@@ -156,23 +131,10 @@ function SharePage() {
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown)
 		}
-	}, [isEditMode])
+	}, [admin, isEditMode])
 
 	return (
 		<>
-			<input
-				ref={keyInputRef}
-				type='file'
-				accept='.pem'
-				className='hidden'
-				onChange={async e => {
-					const input = e.currentTarget
-					const f = input.files?.[0]
-					if (f) await handleChoosePrivateKey(f)
-					input.value = ''
-				}}
-			/>
-
 			<GridView
 				key={filterVersion}
 				shares={shares}
@@ -185,7 +147,7 @@ function SharePage() {
 				onDelete={handleDelete}
 			/>
 
-			<motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className='absolute top-4 right-6 flex gap-3 max-sm:hidden'>
+			<motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} className='absolute top-4 right-6 flex flex-wrap gap-3'>
 				{isEditMode ? (
 					<>
 						<motion.button
@@ -204,12 +166,12 @@ function SharePage() {
 							className='rounded-xl border bg-white/60 px-6 py-2 text-sm'>
 							添加
 						</motion.button>
-						<motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={handleSaveClick} disabled={isSaving} className='brand-btn px-6'>
+						<motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={handleSave} disabled={isSaving} className='brand-btn px-6'>
 							{isSaving ? '保存中...' : buttonText}
 						</motion.button>
 					</>
 				) : (
-					!hideEditButton && (
+					admin && (
 						<motion.button
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}

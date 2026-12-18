@@ -42,7 +42,7 @@ const list = [
 
 const extraSize = 8
 
-export default function NavCard() {
+export default function NavCard({preview = false}: {preview?: boolean}) {
 	const pathname = usePathname()
 	const center = useCenterStore()
 	const [show, setShow] = useState(false)
@@ -62,10 +62,10 @@ export default function NavCard() {
 	}, [])
 
 	let form = useMemo(() => {
-		if (pathname == '/') return 'full'
+		if (preview || pathname === '/') return 'full'
 		else if (pathname.startsWith('/write')) return 'mini'
 		else return 'icons'
-	}, [pathname])
+	}, [pathname, preview])
 	if (maxSM) form = 'icons'
 
 	const itemHeight = form === 'full' ? 52 : 28

@@ -1,24 +1,5 @@
-'use client'
-
-export function readFileAsText(file: File): Promise<string> {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader()
-		reader.onload = () => resolve(String(reader.result || ''))
-		reader.onerror = reject
-		reader.readAsText(file)
-	})
-}
-
-export function fileToBase64NoPrefix(file: File): Promise<string> {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader()
-		reader.onload = () => {
-			const dataUrl = String(reader.result || '')
-			resolve(dataUrl.replace(/^data:[^;]+;base64,/, ''))
-		}
-		reader.onerror = reject
-		reader.readAsDataURL(file)
-	})
+export async function fileToBase64NoPrefix(file: File): Promise<string> {
+	return Buffer.from(await file.arrayBuffer()).toString('base64')
 }
 
 export async function hashFileSHA256(file: File): Promise<string> {

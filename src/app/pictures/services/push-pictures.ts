@@ -1,8 +1,9 @@
+'use server'
+
 import { commitFiles, addHashedImage, fileTreeItem } from '@/lib/github-commit'
 import { readTextFileFromRepo, type TreeItem } from '@/lib/github-client'
 import type { MediaItem } from '@/components/media-upload-dialog'
-import { toast } from 'sonner'
-import { Picture } from '../page'
+import type { Picture } from '../page'
 
 export type PushPicturesParams = {
 	pictures: Picture[]
@@ -29,7 +30,6 @@ export async function pushPictures(params: PushPicturesParams): Promise<void> {
 			let updatedPictures = [...pictures]
 
 			if (imageItems && imageItems.size > 0) {
-				toast.info('正在上传图片...')
 				for (const [key, imageItem] of imageItems.entries()) {
 					if (imageItem.type !== 'file') continue
 
@@ -52,7 +52,6 @@ export async function pushPictures(params: PushPicturesParams): Promise<void> {
 
 			const currentImageUrls = collectImageUrls(updatedPictures)
 
-			toast.info('正在检查需要删除的文件...')
 			const previousListJson = await readTextFileFromRepo(ctx.token, ctx.owner, ctx.repo, 'src/app/pictures/list.json', ctx.branch)
 
 			if (previousListJson) {

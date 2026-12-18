@@ -1,29 +1,25 @@
+'use server'
+
+import { validateSlug } from '@/lib/server/paths'
 import { commitFiles, fileTreeItem } from '@/lib/github-commit'
-import { listRepoFilesRecursive } from '@/lib/github-client'
-import { removeBlogFromIndex } from '@/lib/blog-index'
-import { toast } from 'sonner'
+import { listRepoFilesRecursive, type TreeItem } from '@/lib/github-client'
+import { removeBlogsFromIndex } from '@/lib/blog-index'
 
-export async function deleteBlog(slug: string): Promise<void> {
-	if (!slug) throw new Error('需要 slug')
-
+export async function deleteBlog(input: string | string[]) {
+	const slugs = [...new Set(Array.isArray(input) ? input : [input])]
+	if (!slugs.length) throw new Error('请选择要删除的文章')
+	slugs.forEach(validateSlug)
 	await commitFiles({
-		message: `删除文章: ${slug}`,
-		successMessage: '删除成功！请等待页面部署后刷新',
+		message: '删除文章: ' + slugs.join(', '),
 		prepare: async ctx => {
-			const basePath = `public/blogs/${slug}`
-
-			toast.info('正在收集文章文件...')
-			const files = await listRepoFilesRecursive(ctx.token, ctx.owner, ctx.repo, basePath, ctx.branch)
-			if (files.length === 0) {
-				throw new Error('文章不存在或已删除')
+			const treeItems: TreeItem[] = []
+			for (const slug of slugs) {
+				const files = await listRepoFilesRecursive(ctx.token, ctx.owner, ctx.repo, 'public/blogs/' + slug, ctx.branch)
+				if (!files.length) throw new Error('文章不存在或已删除')
+				for (const path of files) treeItems.push(fileTreeItem(path, null))
 			}
-
-			const treeItems = files.map(path => fileTreeItem(path, null))
-
-			toast.info('正在更新索引...')
-			const indexJson = await removeBlogFromIndex(ctx.token, ctx.owner, ctx.repo, slug, ctx.branch)
+			const indexJson = await removeBlogsFromIndex(ctx.token, ctx.owner, ctx.repo, slugs, ctx.branch)
 			treeItems.push(fileTreeItem('public/blogs/index.json', await ctx.blobFromText(indexJson)))
-
 			return { treeItems }
 		}
 	})

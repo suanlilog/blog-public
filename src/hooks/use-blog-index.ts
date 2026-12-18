@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import useSWR from 'swr'
-import { useAuthStore } from '@/hooks/use-auth'
+import { useAdminMode } from '@/hooks/use-admin-mode'
 import type { BlogIndexItem } from '@/app/blog/types'
 
 export type { BlogIndexItem } from '@/app/blog/types'
@@ -18,7 +18,7 @@ const fetcher = async (url: string) => {
 }
 
 export function useBlogIndex() {
-	const { isAuth } = useAuthStore()
+	const admin = useAdminMode()
 	const { data, error, isLoading } = useSWR<BlogIndexItem[]>('/blogs/index.json', fetcher, {
 		revalidateOnFocus: false,
 		revalidateOnReconnect: true,
@@ -27,8 +27,8 @@ export function useBlogIndex() {
 
 	const items = useMemo(() => {
 		const list = data || []
-		return isAuth ? list : list.filter(item => !item.hidden)
-	}, [data, isAuth])
+		return admin ? list : list.filter(item => !item.hidden)
+	}, [data, admin])
 
 	return {
 		items,
